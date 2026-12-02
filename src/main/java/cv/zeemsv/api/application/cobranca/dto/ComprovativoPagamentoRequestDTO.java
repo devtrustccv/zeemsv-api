@@ -16,14 +16,13 @@ import lombok.Setter;
 @JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class ComprovativoPagamentoRequestDTO {
     private Integer idPrestacao;
-    @NotNull
     @DecimalMin("0.01")
     private BigDecimal valor;
     @NotNull
     @PastOrPresent
-    private LocalDate dataPagamento;
+    private LocalDate dataPagamento = LocalDate.now();
     @NotBlank
-    private String formaPagamento;
+    private String formaPagamento = "TRANSFERENCIA";
     @NotBlank
     private String user;
     private String referencia;

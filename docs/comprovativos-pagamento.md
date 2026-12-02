@@ -12,16 +12,18 @@ Enviar `multipart/form-data` com duas partes:
 ```json
 {
   "id_prestacao": 12,
-  "valor": 5000.00,
-  "data_pagamento": "2026-11-06",
-  "forma_pagamento": "TRANSFERENCIA",
   "user": "operador",
-  "referencia": "TRF-123",
   "banco": "Banco"
 }
 ```
 
 `id_prestacao` e opcional; quando indicado, deve pertencer a cobranca da URL.
+`valor` e opcional: quando omitido, a API usa a divida restante da cobranca
+ou, se indicado `id_prestacao`, da prestacao (limitada a divida da cobranca).
+Um valor explicito continua permitido para pagamentos parciais.
+Quando omitidos, `data_pagamento` assume o dia atual do servidor e
+`forma_pagamento` assume `TRANSFERENCIA`. O campo `user` deve ser solicitado
+ao utilizador e enviado no pedido.
 `referencia` e `banco` sao opcionais. O valor deve ser positivo e nao exceder a
 divida do destino. A data nao pode ser futura.
 

@@ -124,7 +124,14 @@ public class CobrancaServiceImpl implements CobrancaService {
         }
         ZeeTCobrancaEntity cobranca = cobrancaRepository.findByIdForPagamento(idCobranca)
             .orElseThrow(() -> new EntityNotFoundException("Cobranca nao encontrada: " + idCobranca));
-        validateValorPagamento(dto.getValor(), cobranca, dto.getIdPrestacao());
+        BigDecimal valor = dto.getValor();
+        if (valor == null) {
+            valor = dto.getIdPrestacao() == null
+                ? calcularDividaAtual(cobranca)
+                : calcularDividaPrestacao(findPrestacaoForPagamento(idCobranca, dto.getIdPrestacao()))
+                    .min(calcularDividaAtual(cobranca));
+        }
+        validateValorPagamento(valor, cobranca, dto.getIdPrestacao());
         validarSemComprovativoEmAnalise(idCobranca, dto.getIdPrestacao());
         if (dto.getDataPagamento() == null || dto.getDataPagamento().isAfter(LocalDate.now())) {
             throw new BusinessException("Data do pagamento invalida.");
@@ -133,7 +140,7 @@ public class CobrancaServiceImpl implements CobrancaService {
         CriarPagamentoRequestDTO request = new CriarPagamentoRequestDTO();
         request.setIdCobranca(idCobranca);
         request.setIdPrestacao(dto.getIdPrestacao());
-        request.setValor(dto.getValor());
+        request.setValor(valor);
         request.setUser(dto.getUser());
         request.setReferencia(dto.getReferencia());
         ZeeTPagamentoEntity pagamento = buildPagamento(request, cobranca, findSolicTaxa(cobranca.getIdSolicTaxa()), List.of());

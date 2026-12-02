@@ -135,6 +135,49 @@ class ComprovativoPagamentoTest {
     }
 
     @Test
+    void valorOmitidoUsaDividaRestanteDaCobranca() {
+        when(cobrancaRepository.findByIdForPagamento(1)).thenReturn(Optional.of(cobranca()));
+        var pago = new ZeeTPagamentoEntity();
+        pago.setDmEstadoPag("PAGO");
+        pago.setValorPago("30");
+        when(pagamentoRepository.findByIdCobrancaInOrderByIdCobrancaAscDataPagamentoDescIdDesc(List.of(1)))
+            .thenReturn(List.of(pago));
+        when(pagamentoRepository.save(any())).thenAnswer(invocation -> {
+            ZeeTPagamentoEntity pagamento = invocation.getArgument(0);
+            pagamento.setId(10);
+            return pagamento;
+        });
+        var dto = dados();
+        dto.setValor(null);
+        service.receberComprovativoPagamento(1, dto, new MockMultipartFile("ficheiro", new byte[] {1}));
+        var captor = ArgumentCaptor.forClass(ZeeTPagamentoEntity.class);
+        verify(pagamentoRepository, atLeastOnce()).save(captor.capture());
+        assertEquals(0, new BigDecimal("70").compareTo(captor.getValue().getValor()));
+    }
+
+    @Test
+    void valorOmitidoUsaValorDaPrestacao() {
+        when(cobrancaRepository.findByIdForPagamento(1)).thenReturn(Optional.of(cobranca()));
+        var prestacao = new ZeeTCobrancaPrestacaoEntity();
+        prestacao.setId(3);
+        prestacao.setIdCobranca(1);
+        prestacao.setValor("40");
+        when(prestacaoRepository.findById(3)).thenReturn(Optional.of(prestacao));
+        when(pagamentoRepository.save(any())).thenAnswer(invocation -> {
+            ZeeTPagamentoEntity pagamento = invocation.getArgument(0);
+            pagamento.setId(10);
+            return pagamento;
+        });
+        var dto = dados();
+        dto.setIdPrestacao(3);
+        dto.setValor(null);
+        service.receberComprovativoPagamento(1, dto, new MockMultipartFile("ficheiro", new byte[] {1}));
+        var captor = ArgumentCaptor.forClass(ZeeTPagamentoEntity.class);
+        verify(pagamentoRepository, atLeastOnce()).save(captor.capture());
+        assertEquals(0, new BigDecimal("40").compareTo(captor.getValue().getValor()));
+    }
+
+    @Test
     void pagamentosPendentesERejeitadosNaoReduzemDividaNaSubmissao() {
         when(cobrancaRepository.findByIdForPagamento(1)).thenReturn(Optional.of(cobranca()));
         var pendente = new ZeeTPagamentoEntity();
